@@ -168,7 +168,7 @@ const HomeScreen = ({ onNav }) => (
       </div>
 
       {/* Log reminder */}
-      <button onClick={() => onNav("log")} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12, background: T.cardAlt, border: `1px solid ${T.border}`, cursor: "pointer", marginBottom: 12 }}>
+      <button onClick={() => onNav("log")} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12, background: T.cardAlt, border: `1px solid ${T.border}`, cursor: "pointer", marginBottom: 10 }}>
         <div style={{ width: 34, height: 34, borderRadius: 8, background: T.accentDim, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Icon name="edit" size={16} color={T.accent} />
         </div>
@@ -177,6 +177,42 @@ const HomeScreen = ({ onNav }) => (
           <div style={{ fontSize: 11, color: T.textSub }}>前回の記録から5日経過</div>
         </div>
         <Badge color={T.orange}>記録</Badge>
+      </button>
+
+      {/* ★★ Progress bar + reward unlock */}
+      <button onClick={() => onNav("milestones")} style={{ width: "100%", padding: "14px 16px", borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, cursor: "pointer", textAlign: "left", marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 16 }}>🎁</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: T.text }}>次の特典まであと2回</span>
+          </div>
+          <Badge color={T.purple} bg={T.purpleDim}>8 / 10 回</Badge>
+        </div>
+        <div style={{ width: "100%", height: 8, borderRadius: 4, background: T.surface, overflow: "hidden", marginBottom: 8 }}>
+          <div style={{ width: "80%", height: "100%", borderRadius: 4, background: `linear-gradient(90deg, ${T.accent}, ${T.accentLight})` }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <span style={{ fontSize: 14 }}>🏥</span>
+            <span style={{ fontSize: 11, color: T.accentLight, fontWeight: 600 }}>MediDecision 1回無料</span>
+          </div>
+          <span style={{ fontSize: 10, color: T.textMuted }}>マイルストーン一覧 →</span>
+        </div>
+        {/* Mini milestone dots */}
+        <div style={{ display: "flex", alignItems: "center", gap: 0, marginTop: 10 }}>
+          {[3, 5, 10, 20, 30].map((m, i) => {
+            const done = 8 >= m;
+            const isCurrent = 8 < m && (i === 0 || 8 >= [3, 5, 10, 20, 30][i - 1]);
+            return (
+              <div key={i} style={{ display: "flex", alignItems: "center", flex: 1 }}>
+                <div style={{ width: 20, height: 20, borderRadius: "50%", background: done ? T.accent : isCurrent ? T.surface : T.surface, border: `2px solid ${done ? T.accent : isCurrent ? T.accentLight : T.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  {done ? <Icon name="check" size={10} color={T.white} /> : <span style={{ fontSize: 8, color: isCurrent ? T.accentLight : T.textMuted, fontWeight: 700 }}>{m}</span>}
+                </div>
+                {i < 4 && <div style={{ flex: 1, height: 2, background: done ? T.accent : T.border }} />}
+              </div>
+            );
+          })}
+        </div>
       </button>
 
       {/* Status row */}
@@ -291,13 +327,120 @@ const LogScreen = ({ onNav }) => {
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
           {step > 0 && <button onClick={() => setStep(step - 1)} style={{ flex: 1, padding: "13px 0", borderRadius: 12, background: "transparent", border: `1px solid ${T.border}`, fontSize: 14, color: T.textSub, cursor: "pointer" }}>戻る</button>}
-          <button onClick={() => step < questions.length - 1 ? setStep(step + 1) : onNav("mypath")} style={{
+          <button onClick={() => step < questions.length - 1 ? setStep(step + 1) : onNav("log_reward")} style={{
             flex: 1, padding: "13px 0", borderRadius: 12,
             background: sel[step] !== undefined ? T.accent : T.surface,
             border: "none", fontSize: 14, fontWeight: 600,
             color: sel[step] !== undefined ? T.white : T.textMuted,
             cursor: sel[step] !== undefined ? "pointer" : "default",
-          }}>{step < questions.length - 1 ? "次へ" : "記録を保存 → My Path更新"}</button>
+          }}>{step < questions.length - 1 ? "次へ" : "記録を保存"}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ════════════════════════════════════════
+// ── 3.5 LOG REWARD — Celebration after log completion ──
+// ════════════════════════════════════════
+const LogRewardScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: T.bg }}>
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 28px", textAlign: "center" }}>
+      <div style={{ fontSize: 56, marginBottom: 12 }}>🎉</div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: T.text, marginBottom: 6 }}>ログを記録しました！</div>
+      <div style={{ fontSize: 13, color: T.textSub, marginBottom: 24 }}>My Pathが自動更新されます</div>
+
+      <div style={{ width: "100%", padding: 18, borderRadius: 16, background: T.card, border: `1px solid ${T.border}`, marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>ログ進捗</span>
+          <Badge color={T.accentLight}>9 / 10 回達成</Badge>
+        </div>
+        <div style={{ width: "100%", height: 10, borderRadius: 5, background: T.surface, overflow: "hidden", marginBottom: 10 }}>
+          <div style={{ width: "90%", height: "100%", borderRadius: 5, background: `linear-gradient(90deg, ${T.accent}, ${T.accentLight})` }} />
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, background: `linear-gradient(135deg, rgba(188,140,255,0.1), rgba(88,166,255,0.1))`, border: `1px solid rgba(188,140,255,0.2)` }}>
+          <span style={{ fontSize: 22 }}>🏥</span>
+          <div style={{ textAlign: "left" }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: T.purple }}>あと1回で MediDecision 1回無料！</div>
+            <div style={{ fontSize: 11, color: T.textSub }}>次のログ入力で専門医相談チケットを獲得</div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ width: "100%", padding: 14, borderRadius: 12, background: T.accentDim, border: `1px solid ${T.accent}40`, marginBottom: 20 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.accent, marginBottom: 4 }}>✓ 今回のログで獲得したもの</div>
+        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+          <Badge color={T.accent}>My Path 更新</Badge>
+          <Badge color={T.blue} bg={T.blueDim}>診察メモ生成</Badge>
+          <Badge color={T.purple} bg={T.purpleDim}>進捗 +1</Badge>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 10, width: "100%" }}>
+        <button onClick={() => onNav("mypath")} style={{ flex: 1, padding: "13px 0", borderRadius: 12, background: T.accent, border: "none", fontSize: 14, fontWeight: 600, color: T.white, cursor: "pointer" }}>My Pathを見る</button>
+        <button onClick={() => onNav("home")} style={{ flex: 1, padding: "13px 0", borderRadius: 12, background: "transparent", border: `1px solid ${T.border}`, fontSize: 14, color: T.textSub, cursor: "pointer" }}>ホームへ</button>
+      </div>
+    </div>
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 3.6 MILESTONES — Reward tiers ──
+// ════════════════════════════════════════
+const MilestoneScreen = ({ onNav }) => {
+  const milestones = [
+    { count: 3, title: "はじめの一歩", reward: "My Path 記事の初回生成", icon: "📝", done: true },
+    { count: 5, title: "継続の力", reward: "診察メモ自動生成 アンロック", icon: "📋", done: true },
+    { count: 10, title: "信頼のデータ", reward: "MediDecision 1回無料チケット", icon: "🏥", done: false, current: true },
+    { count: 20, title: "経験者の知恵", reward: "マッチング精度UP + 優先表示", icon: "🔍", done: false },
+    { count: 30, title: "みんなの道しるべ", reward: "MediDecision 追加1回無料 + プレミアム機能", icon: "⭐", done: false },
+    { count: 50, title: "レジェンド", reward: "MediDecision スタンダード1回無料 + 永続バッジ", icon: "👑", done: false },
+  ];
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Header title="マイルストーン" left={<button onClick={() => onNav("home")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>} />
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+        <div style={{ padding: 16, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, marginBottom: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: T.text }}>現在の進捗</span>
+            <span style={{ fontSize: 22, fontWeight: 800, color: T.accent }}>8<span style={{ fontSize: 13, color: T.textSub, fontWeight: 400 }}> / 10 回</span></span>
+          </div>
+          <div style={{ width: "100%", height: 10, borderRadius: 5, background: T.surface, overflow: "hidden" }}>
+            <div style={{ width: "80%", height: "100%", borderRadius: 5, background: `linear-gradient(90deg, ${T.accent}, ${T.accentLight})` }} />
+          </div>
+        </div>
+
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 12 }}>報酬マイルストーン</div>
+
+        {milestones.map((m, i) => (
+          <div key={i} style={{ display: "flex", gap: 12, marginBottom: 4 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 24 }}>
+              <div style={{ width: 24, height: 24, borderRadius: "50%", background: m.done ? T.accent : T.surface, border: `2.5px solid ${m.done ? T.accent : m.current ? T.accentLight : T.border}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {m.done ? <Icon name="check" size={12} color={T.white} /> : <span style={{ fontSize: 9, color: m.current ? T.accentLight : T.textMuted, fontWeight: 700 }}>{m.count}</span>}
+              </div>
+              {i < milestones.length - 1 && <div style={{ width: 2, flex: 1, background: m.done ? T.accent : T.border, minHeight: 12 }} />}
+            </div>
+            <div style={{ flex: 1, padding: 14, borderRadius: 12, marginBottom: 8, background: m.current ? `linear-gradient(135deg, rgba(46,168,122,0.08), rgba(188,140,255,0.06))` : T.card, border: `1.5px solid ${m.done ? T.accent + "40" : m.current ? T.accentLight + "50" : T.border}` }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <span style={{ fontSize: 18 }}>{m.icon}</span>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: m.done ? T.accent : T.text }}>{m.title}</span>
+                    <Badge color={m.done ? T.accent : T.textMuted}>{m.count}回</Badge>
+                    {m.done && <Badge color={T.accent}>達成済み</Badge>}
+                    {m.current && <Badge color={T.purple} bg={T.purpleDim}>あと2回</Badge>}
+                  </div>
+                  <div style={{ fontSize: 11, color: m.done ? T.textSub : m.current ? T.accentLight : T.textMuted, marginTop: 2 }}>{m.reward}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        <div style={{ padding: 12, borderRadius: 10, background: T.surface, border: `1px solid ${T.border}`, marginTop: 8 }}>
+          <div style={{ fontSize: 10, color: T.textMuted, lineHeight: 1.7, textAlign: "center" }}>
+            ログを継続するほど、より多くの特典が得られます。あなたのデータは同じ病気と闘う仲間の道しるべになります。
+          </div>
         </div>
       </div>
     </div>
@@ -858,6 +1001,23 @@ const DecisionScreen = ({ onNav }) => (
         <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.6 }}>専門医がこれらの疑問に対して、判断材料を整理してお届けします。</div>
       </div>
 
+      {/* ★★ Free ticket banner */}
+      <div style={{ padding: 14, borderRadius: 12, marginBottom: 14, background: `linear-gradient(135deg, rgba(46,168,122,0.15), rgba(63,198,142,0.08))`, border: `1.5px solid ${T.accent}50` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 12, background: T.accent, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <span style={{ fontSize: 22 }}>🎫</span>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: T.accent }}>無料チケット 1枚あり</span>
+              <Badge color={T.accentLight}>ライトプラン</Badge>
+            </div>
+            <div style={{ fontSize: 11, color: T.textSub }}>ログ10回達成の特典で獲得しました</div>
+            <div style={{ fontSize: 10, color: T.textMuted, marginTop: 2 }}>有効期限: 2026/06/30</div>
+          </div>
+        </div>
+      </div>
+
       {/* ★ Log-based recommendations */}
       <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10 }}>
         <span style={{ marginRight: 6 }}>💡</span>ログから推測されるお悩み
@@ -1047,6 +1207,7 @@ const SettingsScreen = ({ onNav }) => (
 // ════════════════════════════════════════
 const screenMap = {
   top: TopScreen, home: HomeScreen, log: LogScreen,
+  log_reward: LogRewardScreen, milestones: MilestoneScreen,
   mypath: MyStoryScreen, mypath_detail: DetailedDataScreen, share: ShareScreen,
   match: MatchScreen, case: CaseScreen,
   decision: DecisionScreen, decision_input: DecisionInputScreen,
@@ -1055,16 +1216,18 @@ const screenMap = {
 
 const screenLabels = {
   top: "① TOP / オンボーディング",
-  home: "② ホーム",
+  home: "② ホーム ★★★",
   log: "③ ログ記録",
-  mypath: "④ My Path（自動記事生成）★",
-  mypath_detail: "⑤ 詳細データ（B2B対応）★★",
-  share: "⑥ 家族シェア ★",
-  match: "⑦ マッチング検索",
-  case: "⑧ ケース詳細",
-  decision: "⑨ MediDecision（ログ推測）★",
-  decision_input: "⑩ 相談内容入力 ★",
-  settings: "⑪ 設定",
+  log_reward: "④ 特典獲得演出 ★★★",
+  milestones: "⑤ マイルストーン一覧 ★★★",
+  mypath: "⑥ My Path（自動記事生成）★",
+  mypath_detail: "⑦ 詳細データ（B2B対応）★★",
+  share: "⑧ 家族シェア ★",
+  match: "⑨ マッチング検索",
+  case: "⑩ ケース詳細",
+  decision: "⑪ MediDecision ★★★",
+  decision_input: "⑫ 相談内容入力 ★",
+  settings: "⑬ 設定",
 };
 
 const reqData = {
@@ -1074,11 +1237,19 @@ const reqData = {
   },
   home: {
     purpose: "ログイン後のメイン画面。記録・My Path・家族シェア・MediDecisionへのハブ",
-    features: ["ユーザー挨拶＋治療経過日数", "ログ入力リマインド", "体調・副作用・気分ステータス", "★ My Path更新通知カード", "★ 家族シェアのクイックアクション", "おすすめ類似ケースカード", "★ MediDecisionのログベース推測バナー"],
+    features: ["ユーザー挨拶＋治療経過日数", "ログ入力リマインド", "★★★ ログ進捗バー＋次の特典までのカウントダウン", "★★★ マイルストーン達成状況のドット表示", "体調・副作用・気分ステータス", "★ My Path更新通知カード", "★ 家族シェアのクイックアクション", "おすすめ類似ケースカード", "★ MediDecisionのログベース推測バナー"],
   },
   log: {
-    purpose: "治療ログの入力。保存後にMy Pathの自動更新をトリガー",
-    features: ["ステップ式入力（体調→副作用→気分）", "選択肢タップによる簡単入力", "自由記述メモ欄", "保存→My Path自動更新への導線"],
+    purpose: "治療ログの入力。保存後に特典獲得演出へ遷移",
+    features: ["ステップ式入力（体調→副作用→気分）", "選択肢タップによる簡単入力", "自由記述メモ欄", "★★★ 保存→特典獲得演出画面へ遷移"],
+  },
+  log_reward: {
+    purpose: "★★★ ログ完了時の即時フィードバック。進捗更新と次の特典への動機付け",
+    features: ["★★★ 記録完了の祝福演出", "★★★ ログ進捗バーの更新表示（n/m回達成）", "★★★ 次の特典までの残り回数表示", "★★★ 今回のログで獲得したもの一覧（My Path更新・診察メモ等）", "My Path / ホームへの遷移ボタン"],
+  },
+  milestones: {
+    purpose: "★★★ 段階的な報酬マイルストーン一覧。ログ継続のインセンティブを可視化",
+    features: ["★★★ 現在の進捗表示", "★★★ 6段階の報酬マイルストーン（3回→5回→10回→20回→30回→50回）", "★★★ 各段階の報酬内容（My Path生成 / 診察メモ / MediDecision無料 / マッチング精度UP等）", "★★★ 達成済み・現在・未達成の視覚的区別"],
   },
   mypath: {
     purpose: "★ 蓄積ログから自動生成された経過記事。家族共有のコア機能",
@@ -1102,7 +1273,7 @@ const reqData = {
   },
   decision: {
     purpose: "★ ログデータからの推測に基づく専門医相談画面",
-    features: ["★ ログから推測されるお悩みトピック（推測根拠付き）", "★ 各トピックから相談入力画面への導線", "★ 自分で質問を入力するCTA", "納品物一覧の概要表示"],
+    features: ["★★★ 無料チケット保有状況の表示（枚数・有効期限・獲得理由）", "★ ログから推測されるお悩みトピック（推測根拠付き）", "★ 各トピックから相談入力画面への導線", "★ 自分で質問を入力するCTA", "納品物一覧の概要表示"],
   },
   decision_input: {
     purpose: "★ 相談内容の入力画面。推測トピック選択＋自由入力＋プラン選択",
@@ -1132,7 +1303,7 @@ function App() {
               marginBottom: 2, cursor: "pointer",
               background: screen === id ? T.accentDim : "transparent",
               border: `1px solid ${screen === id ? T.accent + "40" : "transparent"}`,
-              fontSize: 11.5, color: screen === id ? T.accent : label.includes("★★") ? T.blue : label.includes("★") ? T.orange : T.textSub,
+              fontSize: 11.5, color: screen === id ? T.accent : label.includes("★★★") ? T.pink : label.includes("★★") ? T.blue : label.includes("★") ? T.orange : T.textSub,
               fontWeight: screen === id ? 600 : label.includes("★") ? 500 : 400,
             }}>{label}</button>
           ))}
@@ -1142,8 +1313,8 @@ function App() {
             <div style={{ fontSize: 10, fontWeight: 600, color: T.textMuted, marginBottom: 6, letterSpacing: 1 }}>機能要件</div>
             {reqData[screen]?.features.map((f, i) => (
               <div key={i} style={{ display: "flex", gap: 6, marginBottom: 5, alignItems: "flex-start" }}>
-                <div style={{ width: 4, height: 4, borderRadius: "50%", background: f.startsWith("★★") ? T.blue : f.startsWith("★") ? T.orange : T.accent, marginTop: 5, flexShrink: 0 }} />
-                <span style={{ fontSize: 11, color: f.startsWith("★★") ? T.blue : f.startsWith("★") ? T.orange : T.textSub, lineHeight: 1.5, fontWeight: f.startsWith("★") ? 500 : 400 }}>{f}</span>
+                <div style={{ width: 4, height: 4, borderRadius: "50%", background: f.startsWith("★★★") ? T.pink : f.startsWith("★★") ? T.blue : f.startsWith("★") ? T.orange : T.accent, marginTop: 5, flexShrink: 0 }} />
+                <span style={{ fontSize: 11, color: f.startsWith("★★★") ? T.pink : f.startsWith("★★") ? T.blue : f.startsWith("★") ? T.orange : T.textSub, lineHeight: 1.5, fontWeight: f.startsWith("★") ? 500 : 400 }}>{f}</span>
               </div>
             ))}
           </div>
@@ -1153,7 +1324,8 @@ function App() {
               <span style={{ color: T.orange, fontWeight: 600 }}>1. My Path自動生成</span><br/>ログから経過記事を自動生成。入力の動機付けに。<br/>
               <span style={{ color: T.orange, fontWeight: 600 }}>2. 家族シェア</span><br/>記事を家族に共有。治療状況を言葉にする負担を軽減。<br/>
               <span style={{ color: T.orange, fontWeight: 600 }}>3. ログベース推測</span><br/>MediDecisionがログから悩みを推測しリコメンド提示。<br/>
-              <span style={{ color: T.blue, fontWeight: 600 }}>4. B2B詳細データ ★★</span><br/>治療薬・副作用（CTCAE）・検査値・経時データをRWDとして構造化記録。
+              <span style={{ color: T.blue, fontWeight: 600 }}>4. B2B詳細データ ★★</span><br/>治療薬・副作用（CTCAE）・検査値・経時データをRWDとして構造化記録。<br/>
+              <span style={{ color: T.pink, fontWeight: 600 }}>5. ログ継続インセンティブ ★★★</span><br/>段階的マイルストーン報酬。MediDecision無料チケット等でログ入力を促進。
             </div>
           </div>
         </div>
