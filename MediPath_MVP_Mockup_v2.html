@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediPath MVP Mockup v2</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Helvetica Neue', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; }
+  button { font-family: inherit; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #30363D; border-radius: 2px; }
+  textarea { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState } = React;
+
+// ─── Design Tokens ───
+const T = {
+  bg: "#0D1117", card: "#161B22", cardAlt: "#1C2333", surface: "#21262D",
+  border: "#30363D", accent: "#2EA87A", accentLight: "#3FC68E",
+  accentDim: "rgba(46,168,122,0.15)", orange: "#F0883E",
+  orangeDim: "rgba(240,136,62,0.15)", blue: "#58A6FF",
+  blueDim: "rgba(88,166,255,0.12)", purple: "#BC8CFF",
+  purpleDim: "rgba(188,140,255,0.12)", red: "#F85149",
+  pink: "#FF7EB6", text: "#E6EDF3", textSub: "#8B949E",
+  textMuted: "#6E7681", white: "#FFFFFF",
+};
+
+// ─── Icons ───
+const Icon = ({ name, size = 20, color = T.textSub }) => {
+  const d = {
+    home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1",
+    plus: "M12 4v16m8-8H4",
+    search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
+    path: "M9 19V6l12-3v13M9 19c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2zm12-3c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2z",
+    settings: "M10.3 21l-.2-2.5a5 5 0 01-.9-.4l-2 1.3-1.7-1.7 1.3-2a5 5 0 01-.4-.9L4 14.7v-2.4l2.5-.2a5 5 0 01.4-.9l-1.3-2 1.7-1.7 2 1.3a5 5 0 01.9-.4L10.3 6h2.4l.2 2.5a5 5 0 01.9.4l2-1.3 1.7 1.7-1.3 2a5 5 0 01.4.9l2.5.2v2.4l-2.5.2a5 5 0 01-.4.9l1.3 2-1.7 1.7-2-1.3a5 5 0 01-.9.4l-.2 2.5h-2.4zM12 15a3 3 0 100-6 3 3 0 000 6z",
+    edit: "M15.2 3.8a2.4 2.4 0 013.4 3.4L7.5 18.3 3 20l1.7-4.5L15.2 3.8z",
+    check: "M5 13l4 4L19 7",
+    arrow: "M9 5l7 7-7 7",
+    back: "M15 19l-7-7 7-7",
+    user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4.4 0-8 1.8-8 4v2h16v-2c0-2.2-3.6-4-8-4z",
+    heart: "M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 000-7.8z",
+    chart: "M3 3v18h18M7 16l4-4 4 4 5-6",
+    star: "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.8l-6.2 3.3 1.2-6.9-5-4.9 6.9-1z",
+    msg: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z",
+    doc: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zM14 2v6h6M16 13H8m8 4H8m2-8H8",
+    link: "M10 13a5 5 0 007.5.5l.5-.5 2-2a5 5 0 00-7.1-7.1l-1.1 1.1M14 11a5 5 0 00-7.5-.5l-.5.5-2 2a5 5 0 007.1 7.1l1.1-1.1",
+    share: "M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13",
+    family: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+    sparkle: "M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3z",
+    send: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z",
+    copy: "M8 4v12a2 2 0 002 2h8a2 2 0 002-2V7.2L16.8 4H10a2 2 0 00-2 2zM16 4v4h4M6 8H4a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2",
+    refresh: "M1 4v6h6M23 20v-6h-6M20.5 9A9 9 0 005.6 5.6L1 10m22 4l-4.6 4.4A9 9 0 013.5 15",
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d={d[name] || ""} />
+    </svg>
+  );
+};
+
+const Badge = ({ children, color = T.accent, bg }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 600, color, background: bg || (color + "20") }}>{children}</span>
+);
+
+const MatchCircle = ({ pct, size = 48 }) => {
+  const r = (size - 6) / 2, circ = 2 * Math.PI * r, offset = circ * (1 - pct / 100);
+  return (
+    <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={T.border} strokeWidth={3} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={T.accent} strokeWidth={3} strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round" />
+      </svg>
+      <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700, color: T.accent }}>{pct}%</span>
+    </div>
+  );
+};
+
+const PhoneFrame = ({ children }) => (
+  <div style={{ width: 375, height: 740, borderRadius: 36, background: T.bg, border: `3px solid ${T.border}`, overflow: "hidden", display: "flex", flexDirection: "column", position: "relative", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
+    <div style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", width: 150, height: 28, background: T.bg, borderRadius: "0 0 16px 16px", zIndex: 50 }}>
+      <div style={{ width: 60, height: 4, background: T.border, borderRadius: 2, margin: "10px auto 0" }} />
+    </div>
+    {children}
+  </div>
+);
+
+const TabBar = ({ active, onNav }) => {
+  const tabs = [
+    { id: "home", icon: "home", label: "Home" },
+    { id: "log", icon: "plus", label: "記録" },
+    { id: "mypath", icon: "doc", label: "My Path" },
+    { id: "match", icon: "search", label: "マッチ" },
+    { id: "settings", icon: "settings", label: "設定" },
+  ];
+  return (
+    <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", height: 56, background: T.card, borderTop: `1px solid ${T.border}`, flexShrink: 0 }}>
+      {tabs.map(t => (
+        <button key={t.id} onClick={() => onNav(t.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", cursor: "pointer", padding: "4px 12px" }}>
+          <Icon name={t.icon} size={20} color={active === t.id ? T.accent : T.textMuted} />
+          <span style={{ fontSize: 10, color: active === t.id ? T.accent : T.textMuted, fontWeight: active === t.id ? 600 : 400 }}>{t.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
+const Header = ({ title, left, right, disease }) => (
+  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "36px 16px 12px", flexShrink: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      {left}
+      {disease && <Badge color={T.pink} bg={T.purpleDim}>{disease}</Badge>}
+      <span style={{ fontSize: 17, fontWeight: 700, color: T.text }}>{title}</span>
+    </div>
+    {right}
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 1. TOP ──
+// ════════════════════════════════════════
+const TopScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", background: T.bg }}>
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 28px" }}>
+      <div style={{ fontSize: 11, color: T.accent, fontWeight: 600, letterSpacing: 2, marginBottom: 12 }}>PATIENT EXPERIENCE PLATFORM</div>
+      <div style={{ fontSize: 32, fontWeight: 800, color: T.text, lineHeight: 1.3 }}>
+        あなたの治療経験が、<br /><span style={{ color: T.accent }}>誰かの道しるべ</span>になる
+      </div>
+      <p style={{ fontSize: 13, color: T.textSub, lineHeight: 1.7, marginTop: 16 }}>
+        治療ログから自動であなたの経過記事を生成。家族と共有し、類似ケースの仲間とつながれます。
+      </p>
+      <div style={{ display: "flex", gap: 16, marginTop: 24 }}>
+        {[{ n: "1,240+", l: "ケース記事" }, { n: "850+", l: "月間利用者" }, { n: "94%", l: "満足度" }].map((s, i) => (
+          <div key={i} style={{ textAlign: "center" }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: T.accent }}>{s.n}</div>
+            <div style={{ fontSize: 10, color: T.textSub }}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+      <button onClick={() => onNav("home")} style={{ marginTop: 28, width: "100%", padding: "14px 0", borderRadius: 12, background: `linear-gradient(135deg, ${T.accent}, ${T.accentLight})`, border: "none", fontSize: 15, fontWeight: 700, color: T.white, cursor: "pointer" }}>無料ではじめる</button>
+      <button onClick={() => onNav("home")} style={{ marginTop: 10, width: "100%", padding: "12px 0", borderRadius: 12, background: "transparent", border: `1px solid ${T.border}`, fontSize: 13, color: T.textSub, cursor: "pointer" }}>疾患スペースを見る</button>
+    </div>
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 2. HOME ──
+// ════════════════════════════════════════
+const HomeScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Header title="MediPath" disease="乳がん" right={<Icon name="user" size={22} color={T.textSub} />} />
+    <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+      {/* Greeting */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+        <div style={{ width: 44, height: 44, borderRadius: "50%", background: T.accentDim, display: "flex", alignItems: "center", justifyContent: "center" }}><span style={{ fontSize: 22 }}>🌸</span></div>
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: T.text }}>こんにちは さくらさん</div>
+          <div style={{ fontSize: 12, color: T.textSub }}>治療開始から 245日目</div>
+        </div>
+      </div>
+
+      {/* Log reminder */}
+      <button onClick={() => onNav("log")} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12, background: T.cardAlt, border: `1px solid ${T.border}`, cursor: "pointer", marginBottom: 12 }}>
+        <div style={{ width: 34, height: 34, borderRadius: 8, background: T.accentDim, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="edit" size={16} color={T.accent} />
+        </div>
+        <div style={{ textAlign: "left", flex: 1 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>今週のログを入力しましょう</div>
+          <div style={{ fontSize: 11, color: T.textSub }}>前回の記録から5日経過</div>
+        </div>
+        <Badge color={T.orange}>記録</Badge>
+      </button>
+
+      {/* Status row */}
+      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+        {[{ l: "体調", v: "良好", c: T.accentLight, s: "↑ 改善" }, { l: "副作用", v: "軽度", c: T.orange, s: "→ 変化なし" }, { l: "気分", v: "安定", c: T.blue, s: "↑ 改善" }].map((x, i) => (
+          <div key={i} style={{ flex: 1, background: T.card, borderRadius: 10, padding: "10px 8px", border: `1px solid ${T.border}` }}>
+            <div style={{ fontSize: 10, color: T.textSub, marginBottom: 3 }}>{x.l}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: x.c }}>{x.v}</div>
+            <div style={{ fontSize: 9, color: T.textMuted, marginTop: 1 }}>{x.s}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* ★ My Path card — auto generated article */}
+      <button onClick={() => onNav("mypath")} style={{ width: "100%", padding: 14, borderRadius: 14, background: `linear-gradient(135deg, rgba(46,168,122,0.12), rgba(88,166,255,0.08))`, border: `1px solid rgba(46,168,122,0.25)`, cursor: "pointer", textAlign: "left", marginBottom: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <div style={{ width: 28, height: 28, borderRadius: 8, background: T.accentDim, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon name="sparkle" size={14} color={T.accent} />
+          </div>
+          <span style={{ fontSize: 13, fontWeight: 700, color: T.accent }}>My Path が更新されました</span>
+          <Badge color={T.accent}>自動生成</Badge>
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 4 }}>「温存手術後8ヶ月、ホルモン療法と仕事の両立記録」</div>
+        <div style={{ fontSize: 11, color: T.textSub, lineHeight: 1.6, marginBottom: 8 }}>直近のログから記事を自動更新しました。体調の改善傾向と副作用への対処について記録されています。</div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <Badge color={T.blue} bg={T.blueDim}>記事を見る →</Badge>
+          <Badge color={T.pink} bg={T.purpleDim}>家族にシェア</Badge>
+        </div>
+      </button>
+
+      {/* ★ Family Share quick action */}
+      <button onClick={() => onNav("share")} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, cursor: "pointer", marginBottom: 14 }}>
+        <div style={{ width: 34, height: 34, borderRadius: 8, background: T.purpleDim, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="family" size={16} color={T.pink} />
+        </div>
+        <div style={{ textAlign: "left", flex: 1 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>家族に経過を共有する</div>
+          <div style={{ fontSize: 11, color: T.textSub }}>My Pathを家族が閲覧できるリンクを送れます</div>
+        </div>
+        <Icon name="arrow" size={16} color={T.textMuted} />
+      </button>
+
+      {/* Recommended cases */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>おすすめケース</div>
+        <button onClick={() => onNav("match")} style={{ background: "none", border: "none", fontSize: 11, color: T.accent, cursor: "pointer" }}>すべて見る →</button>
+      </div>
+      {[
+        { pct: 87, title: "40代 ステージIIA 温存手術後のホルモン療法", name: "はなさん", days: "8日前" },
+        { pct: 82, title: "50代 ステージI 全摘後の再建手術を経て", name: "みきさん", days: "3日前" },
+      ].map((c, i) => (
+        <button key={i} onClick={() => onNav("case")} style={{ width: "100%", padding: 12, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, marginBottom: 8, cursor: "pointer", display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left" }}>
+          <MatchCircle pct={c.pct} size={44} />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: T.text, marginBottom: 3 }}>{c.title}</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <span style={{ fontSize: 10, color: T.textMuted }}>👤 {c.name}</span>
+              <span style={{ fontSize: 10, color: T.textMuted }}>● {c.days}</span>
+            </div>
+          </div>
+        </button>
+      ))}
+
+      {/* ★ MediDecision banner — log-based recommendation */}
+      <button onClick={() => onNav("decision")} style={{ width: "100%", padding: 14, borderRadius: 12, marginTop: 4, background: `linear-gradient(135deg, ${T.blueDim}, ${T.purpleDim})`, border: `1px solid rgba(88,166,255,0.2)`, cursor: "pointer", textAlign: "left" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+          <Icon name="msg" size={14} color={T.blue} />
+          <span style={{ fontSize: 12, fontWeight: 700, color: T.blue }}>MediDecision</span>
+          <Badge color={T.purple} bg={T.purpleDim}>専門医相談</Badge>
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 4 }}>ログから気になりそうなトピックを検知しました</div>
+        <div style={{ fontSize: 11, color: T.textSub, lineHeight: 1.5 }}>「ホルモン療法の副作用（関節痛）の長期的な対処法」について専門医に相談できます →</div>
+      </button>
+    </div>
+    <TabBar active="home" onNav={onNav} />
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 3. LOG ──
+// ════════════════════════════════════════
+const LogScreen = ({ onNav }) => {
+  const [step, setStep] = useState(0);
+  const questions = [
+    { q: "今の体調はどうですか？", opts: ["とても良い", "良い", "普通", "つらい", "とてもつらい"] },
+    { q: "副作用の程度は？", opts: ["なし", "軽度", "中程度", "重い"] },
+    { q: "気分はいかがですか？", opts: ["前向き", "安定", "不安", "落ち込み"] },
+  ];
+  const [sel, setSel] = useState({});
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Header title="ログ記録" left={<button onClick={() => onNav("home")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>} />
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+        <div style={{ display: "flex", gap: 4, marginBottom: 20 }}>
+          {questions.map((_, i) => (<div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= step ? T.accent : T.border }} />))}
+        </div>
+        <div style={{ fontSize: 11, color: T.accent, fontWeight: 600, marginBottom: 8 }}>STEP {step + 1} / {questions.length}</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: T.text, marginBottom: 24 }}>{questions[step].q}</div>
+        {questions[step].opts.map((opt, i) => (
+          <button key={i} onClick={() => setSel({ ...sel, [step]: i })} style={{
+            width: "100%", padding: "14px 16px", borderRadius: 12, marginBottom: 10,
+            background: sel[step] === i ? T.accentDim : T.card,
+            border: `1.5px solid ${sel[step] === i ? T.accent : T.border}`,
+            cursor: "pointer", textAlign: "left", fontSize: 14,
+            color: sel[step] === i ? T.accent : T.text,
+            fontWeight: sel[step] === i ? 600 : 400,
+          }}>{opt}</button>
+        ))}
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 12, color: T.textSub, marginBottom: 8 }}>メモ（任意）</div>
+          <div style={{ width: "100%", height: 72, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, padding: 12, fontSize: 12, color: T.textMuted, boxSizing: "border-box" }}>気になることを自由に記入...</div>
+        </div>
+        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+          {step > 0 && <button onClick={() => setStep(step - 1)} style={{ flex: 1, padding: "13px 0", borderRadius: 12, background: "transparent", border: `1px solid ${T.border}`, fontSize: 14, color: T.textSub, cursor: "pointer" }}>戻る</button>}
+          <button onClick={() => step < questions.length - 1 ? setStep(step + 1) : onNav("mypath")} style={{
+            flex: 1, padding: "13px 0", borderRadius: 12,
+            background: sel[step] !== undefined ? T.accent : T.surface,
+            border: "none", fontSize: 14, fontWeight: 600,
+            color: sel[step] !== undefined ? T.white : T.textMuted,
+            cursor: sel[step] !== undefined ? "pointer" : "default",
+          }}>{step < questions.length - 1 ? "次へ" : "記録を保存 → My Path更新"}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ════════════════════════════════════════
+// ── 4. MY STORY — Auto-generated article ──
+// ════════════════════════════════════════
+const MyStoryScreen = ({ onNav }) => {
+  const [generating, setGenerating] = useState(false);
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Header title="My Path" disease="乳がん" right={
+        <button onClick={() => onNav("share")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 4 }}>
+          <Icon name="share" size={18} color={T.accent} />
+          <span style={{ fontSize: 11, fontWeight: 600, color: T.accent }}>共有</span>
+        </button>
+      } />
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+        {/* Generation status */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 10, background: T.accentDim, marginBottom: 14 }}>
+          <Icon name="sparkle" size={16} color={T.accent} />
+          <span style={{ fontSize: 11, color: T.accent, fontWeight: 600 }}>32件のログから自動生成</span>
+          <span style={{ fontSize: 10, color: T.textMuted, marginLeft: "auto" }}>最終更新: 今日 14:30</span>
+        </div>
+
+        {/* Article header */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 18, fontWeight: 700, color: T.text, lineHeight: 1.4, marginBottom: 8 }}>
+            温存手術後8ヶ月、ホルモン療法と仕事の両立記録
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+            {["40代", "ステージIIA", "温存手術", "ホルモン療法", "就業中"].map((t, i) => <Badge key={i} color={T.accent}>{t}</Badge>)}
+          </div>
+          <div style={{ fontSize: 11, color: T.textSub }}>さくらさん · 治療245日目 · ログ32件から生成</div>
+        </div>
+
+        {/* Article body */}
+        <div style={{ padding: 16, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, marginBottom: 14 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.accent, marginBottom: 8 }}>📋 経過サマリー</div>
+          <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.8 }}>
+            2025年6月に乳がん（ステージIIA、ルミナルA型）と診断を受けました。7月に乳房温存手術＋センチネルリンパ節生検を実施し、8月からホルモン療法（タモキシフェン）を開始しています。
+          </div>
+        </div>
+
+        <div style={{ padding: 16, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, marginBottom: 14 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.blue, marginBottom: 8 }}>📊 体調の推移</div>
+          <div style={{ height: 60, display: "flex", alignItems: "flex-end", gap: 3, marginBottom: 8 }}>
+            {[55, 60, 55, 65, 70, 60, 75, 80, 72, 78, 85, 88].map((v, i) => (
+              <div key={i} style={{ flex: 1, height: `${v}%`, borderRadius: "3px 3px 0 0", background: `linear-gradient(to top, ${T.accentDim}, ${T.accent}60)` }} />
+            ))}
+          </div>
+          <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.8 }}>
+            直近3ヶ月で体調は<span style={{ color: T.accentLight, fontWeight: 600 }}>改善傾向</span>にあります。特に術後4ヶ月目以降、日常生活への復帰が順調に進んでいます。関節痛（ホルモン療法の副作用）は軽度ながら継続中です。
+          </div>
+        </div>
+
+        <div style={{ padding: 16, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, marginBottom: 14 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.orange, marginBottom: 8 }}>💊 副作用と対処</div>
+          <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.8 }}>
+            主な副作用はホットフラッシュと関節のこわばりです。ホットフラッシュは治療開始2ヶ月目がピークで、その後は軽減。関節痛は朝の起床時に強く、軽いストレッチで対処しています。
+          </div>
+        </div>
+
+        <div style={{ padding: 16, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, marginBottom: 14 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.purple, marginBottom: 8 }}>💭 気持ちの変化</div>
+          <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.8 }}>
+            診断直後は大きな不安がありましたが、手術を経て徐々に前向きに。最近は仕事にも復帰し、日常のリズムが戻ってきたことで精神的にも安定しています。同じ経験を持つ仲間との交流が支えになっています。
+          </div>
+        </div>
+
+        {/* Timeline */}
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10 }}>🕐 治療タイムライン</div>
+        {[
+          { date: "2025/06", ev: "診断", detail: "ステージIIA、ルミナルA型", color: T.accent },
+          { date: "2025/07", ev: "手術（温存）", detail: "乳房温存手術＋センチネルリンパ節生検", color: T.blue },
+          { date: "2025/08", ev: "ホルモン療法開始", detail: "タモキシフェン服用開始", color: T.purple },
+          { date: "2025/12", ev: "3ヶ月検診", detail: "経過良好、マーカー低下", color: T.accent },
+          { date: "2026/02", ev: "仕事復帰", detail: "時短勤務で復職", color: T.blue },
+        ].map((t, i) => (
+          <div key={i} style={{ display: "flex", gap: 12, marginBottom: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <div style={{ width: 10, height: 10, borderRadius: "50%", background: t.color, flexShrink: 0 }} />
+              {i < 4 && <div style={{ width: 2, flex: 1, background: T.border, marginTop: 4 }} />}
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: T.textMuted }}>{t.date}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>{t.ev}</div>
+              <div style={{ fontSize: 11, color: T.textSub }}>{t.detail}</div>
+            </div>
+          </div>
+        ))}
+
+        {/* Detailed data view */}
+        <button onClick={() => onNav("mypath_detail")} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 14, borderRadius: 12, background: T.cardAlt, border: `1px solid ${T.border}`, cursor: "pointer", marginTop: 8, marginBottom: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: T.blueDim, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Icon name="chart" size={18} color={T.blue} />
+          </div>
+          <div style={{ textAlign: "left", flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>詳細データを見る</div>
+            <div style={{ fontSize: 11, color: T.textSub }}>治療薬・副作用・検査値の詳細記録</div>
+          </div>
+          <Icon name="arrow" size={16} color={T.textMuted} />
+        </button>
+
+        {/* Action buttons */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 4 }}>
+          <button onClick={() => onNav("share")} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 0", borderRadius: 12, background: T.accent, border: "none", fontSize: 13, fontWeight: 600, color: T.white, cursor: "pointer" }}>
+            <Icon name="family" size={16} color={T.white} /> 家族にシェア
+          </button>
+          <button onClick={() => setGenerating(!generating)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "12px 0", borderRadius: 12, background: "transparent", border: `1px solid ${T.border}`, fontSize: 13, color: T.textSub, cursor: "pointer" }}>
+            <Icon name="refresh" size={16} color={T.textSub} /> 再生成する
+          </button>
+        </div>
+      </div>
+      <TabBar active="mypath" onNav={onNav} />
+    </div>
+  );
+};
+
+// ════════════════════════════════════════
+// ── 5. SHARE — Family sharing ──
+// ════════════════════════════════════════
+const ShareScreen = ({ onNav }) => {
+  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState({});
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Header title="家族に共有" left={<button onClick={() => onNav("mypath")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>} />
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+        <div style={{ padding: 16, borderRadius: 14, background: `linear-gradient(135deg, rgba(255,126,182,0.08), rgba(188,140,255,0.08))`, border: `1px solid rgba(255,126,182,0.2)`, marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 6 }}>My Path を家族と共有</div>
+          <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.6 }}>
+            あなたの治療経過記事を、大切な家族が閲覧できるようになります。ログイン不要の専用リンクで、いつでも最新の状態を確認してもらえます。
+          </div>
+        </div>
+
+        {/* Share preview */}
+        <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>共有される内容</div>
+        <div style={{ padding: 14, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, marginBottom: 16 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 4 }}>「温存手術後8ヶ月、ホルモン療法と仕事の両立記録」</div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
+            {["経過サマリー", "体調の推移", "副作用と対処", "気持ちの変化", "タイムライン"].map((t, i) => <Badge key={i} color={T.blue} bg={T.blueDim}>{t}</Badge>)}
+          </div>
+          <div style={{ fontSize: 10, color: T.textMuted }}>※ 個人を特定できる医療情報は含まれません</div>
+        </div>
+
+        {/* Sharing methods */}
+        <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 10 }}>共有方法を選択</div>
+
+        {/* LINE share */}
+        <button onClick={() => setSent({...sent, line: true})} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 14, borderRadius: 12, background: sent.line ? "rgba(6,199,85,0.1)" : T.card, border: `1px solid ${sent.line ? "#06C755" : T.border}`, cursor: "pointer", marginBottom: 8 }}>
+          <div style={{ width: 38, height: 38, borderRadius: 10, background: "#06C755", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <span style={{ fontSize: 16, fontWeight: 800, color: T.white }}>L</span>
+          </div>
+          <div style={{ textAlign: "left", flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>LINEで送る</div>
+            <div style={{ fontSize: 11, color: T.textSub }}>家族のLINEに直接シェアリンクを送信</div>
+          </div>
+          {sent.line && <Icon name="check" size={18} color="#06C755" />}
+        </button>
+
+        {/* Email */}
+        <button onClick={() => setSent({...sent, email: true})} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 14, borderRadius: 12, background: sent.email ? T.blueDim : T.card, border: `1px solid ${sent.email ? T.blue : T.border}`, cursor: "pointer", marginBottom: 8 }}>
+          <div style={{ width: 38, height: 38, borderRadius: 10, background: T.blueDim, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Icon name="msg" size={18} color={T.blue} />
+          </div>
+          <div style={{ textAlign: "left", flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>メールで送る</div>
+            <div style={{ fontSize: 11, color: T.textSub }}>家族のメールアドレスに送信</div>
+          </div>
+          {sent.email && <Icon name="check" size={18} color={T.blue} />}
+        </button>
+
+        {/* Copy link */}
+        <button onClick={() => setCopied(true)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 14, borderRadius: 12, background: copied ? T.accentDim : T.card, border: `1px solid ${copied ? T.accent : T.border}`, cursor: "pointer", marginBottom: 16 }}>
+          <div style={{ width: 38, height: 38, borderRadius: 10, background: T.accentDim, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Icon name={copied ? "check" : "copy"} size={18} color={T.accent} />
+          </div>
+          <div style={{ textAlign: "left", flex: 1 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{copied ? "リンクをコピーしました！" : "リンクをコピー"}</div>
+            <div style={{ fontSize: 11, color: T.textSub }}>medipath.app/story/sakura-2026</div>
+          </div>
+        </button>
+
+        {/* Settings */}
+        <div style={{ padding: 14, borderRadius: 12, background: T.cardAlt, border: `1px solid ${T.border}` }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 10 }}>共有設定</div>
+          {[
+            { label: "リンクの有効期限", value: "30日間" },
+            { label: "閲覧時パスワード", value: "設定済み" },
+            { label: "更新時に自動通知", value: "ON" },
+          ].map((s, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: i < 2 ? `1px solid ${T.border}` : "none" }}>
+              <span style={{ fontSize: 12, color: T.textSub }}>{s.label}</span>
+              <span style={{ fontSize: 12, color: T.accent, fontWeight: 600 }}>{s.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ════════════════════════════════════════
+// ── 5.5 DETAILED DATA — B2B-grade treatment data ──
+// ════════════════════════════════════════
+const DetailedDataScreen = ({ onNav }) => {
+  const [activeTab, setActiveTab] = useState("meds");
+  const tabs = [
+    { id: "meds", label: "治療薬" },
+    { id: "side", label: "副作用" },
+    { id: "labs", label: "検査値" },
+    { id: "timeline", label: "経時" },
+  ];
+
+  const TRow = ({ cells, header, stripe }) => (
+    <div style={{ display: "grid", gridTemplateColumns: cells.map(c => c.w || "1fr").join(" "), borderBottom: `1px solid ${T.border}`, background: header ? T.surface : stripe ? T.cardAlt : T.card }}>
+      {cells.map((c, i) => (
+        <div key={i} style={{ padding: "7px 8px", fontSize: header ? 10 : 11, fontWeight: header ? 700 : (c.bold ? 600 : 400), color: header ? T.textSub : (c.color || T.text), borderRight: i < cells.length - 1 ? `1px solid ${T.border}` : "none", lineHeight: 1.4 }}>
+          {c.text}
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Header title="詳細データ" left={<button onClick={() => onNav("mypath")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>}
+        right={<Badge color={T.blue} bg={T.blueDim}>B2B Data</Badge>} />
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+
+        {/* Patient profile header */}
+        <div style={{ padding: 12, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, marginBottom: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>患者プロファイル</div>
+              <div style={{ fontSize: 11, color: T.textSub, marginTop: 2 }}>ID: MP-2025-0847 · 匿名化済み</div>
+            </div>
+            <Badge color={T.accent}>Active</Badge>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 10 }}>
+            {[
+              { l: "年齢区分", v: "40-44歳" },
+              { l: "疾患", v: "乳がん" },
+              { l: "ステージ", v: "IIA" },
+              { l: "サブタイプ", v: "ルミナルA" },
+              { l: "治療期間", v: "245日" },
+              { l: "ログ数", v: "32件" },
+            ].map((x, i) => (
+              <div key={i} style={{ padding: "6px 0" }}>
+                <div style={{ fontSize: 9, color: T.textMuted, letterSpacing: 0.5 }}>{x.l}</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: T.text }}>{x.v}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: 0, marginBottom: 14, borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}` }}>
+          {tabs.map(t => (
+            <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
+              flex: 1, padding: "9px 0", fontSize: 11, fontWeight: 600, cursor: "pointer",
+              background: activeTab === t.id ? T.accent : T.card, color: activeTab === t.id ? T.white : T.textSub,
+              border: "none", borderRight: `1px solid ${T.border}`,
+            }}>{t.label}</button>
+          ))}
+        </div>
+
+        {/* TAB: 治療薬 */}
+        {activeTab === "meds" && (<>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>現在の投薬レジメン</div>
+          <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}`, marginBottom: 14 }}>
+            <TRow header cells={[
+              { text: "薬剤名", w: "1.4fr" }, { text: "分類" }, { text: "用量" }, { text: "頻度" }, { text: "期間" },
+            ]} />
+            <TRow cells={[
+              { text: "タモキシフェン", w: "1.4fr", bold: true }, { text: "SERM" }, { text: "20mg" }, { text: "1日1回" }, { text: "8ヶ月" },
+            ]} />
+            <TRow stripe cells={[
+              { text: "ロキソプロフェン", w: "1.4fr", bold: true }, { text: "NSAIDs" }, { text: "60mg" }, { text: "頓用" }, { text: "3ヶ月" },
+            ]} />
+            <TRow cells={[
+              { text: "デノスマブ", w: "1.4fr", bold: true }, { text: "抗RANKL", }, { text: "60mg" }, { text: "6ヶ月毎" }, { text: "1回" },
+            ]} />
+          </div>
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>投薬履歴</div>
+          <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}`, marginBottom: 14 }}>
+            <TRow header cells={[
+              { text: "薬剤名", w: "1.3fr" }, { text: "開始日" }, { text: "終了日" }, { text: "中止理由" },
+            ]} />
+            <TRow cells={[
+              { text: "セファゾリン", w: "1.3fr", bold: true }, { text: "2025/07" }, { text: "2025/07" }, { text: "術後予防完了" },
+            ]} />
+            <TRow stripe cells={[
+              { text: "トラマドール", w: "1.3fr", bold: true }, { text: "2025/07" }, { text: "2025/08" }, { text: "疼痛改善" },
+            ]} />
+          </div>
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>服薬アドヒアランス</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
+            {[
+              { l: "自己申告服薬率", v: "95%", c: T.accent },
+              { l: "ログ記録率", v: "88%", c: T.blue },
+              { l: "中断回数", v: "0回", c: T.accent },
+            ].map((x, i) => (
+              <div key={i} style={{ background: T.card, borderRadius: 10, padding: "10px 8px", border: `1px solid ${T.border}`, textAlign: "center" }}>
+                <div style={{ fontSize: 18, fontWeight: 700, color: x.c }}>{x.v}</div>
+                <div style={{ fontSize: 9, color: T.textSub, marginTop: 2 }}>{x.l}</div>
+              </div>
+            ))}
+          </div>
+        </>)}
+
+        {/* TAB: 副作用 */}
+        {activeTab === "side" && (<>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>副作用プロファイル（CTCAE準拠）</div>
+          <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}`, marginBottom: 14 }}>
+            <TRow header cells={[
+              { text: "副作用", w: "1.3fr" }, { text: "Grade" }, { text: "因果薬剤" }, { text: "発現日" }, { text: "転帰" },
+            ]} />
+            {[
+              { ae: "関節痛", g: "Grade 1", gColor: T.orange, drug: "タモキシフェン", onset: "2025/09", outcome: "継続" },
+              { ae: "ホットフラッシュ", g: "Grade 2", gColor: T.orange, drug: "タモキシフェン", onset: "2025/08", outcome: "軽快" },
+              { ae: "倦怠感", g: "Grade 1", gColor: T.orange, drug: "タモキシフェン", onset: "2025/08", outcome: "消失" },
+              { ae: "不正性器出血", g: "Grade 1", gColor: T.orange, drug: "タモキシフェン", onset: "2025/10", outcome: "消失" },
+              { ae: "術後疼痛", g: "Grade 2", gColor: T.red, drug: "手術", onset: "2025/07", outcome: "消失" },
+            ].map((r, i) => (
+              <TRow key={i} stripe={i % 2 === 1} cells={[
+                { text: r.ae, w: "1.3fr", bold: true },
+                { text: r.g, color: r.gColor },
+                { text: r.drug },
+                { text: r.onset },
+                { text: r.outcome, color: r.outcome === "継続" ? T.orange : T.accent },
+              ]} />
+            ))}
+          </div>
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>副作用重症度の推移</div>
+          <div style={{ padding: 12, borderRadius: 10, background: T.card, border: `1px solid ${T.border}`, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 80, marginBottom: 8 }}>
+              {/* Stacked bar chart mock: orange=side effects, green=condition */}
+              {[
+                [40,35],[45,30],[50,25],[40,28],[35,30],[30,25],[25,22],[28,18],[22,15],[20,12],[18,12],[15,10]
+              ].map(([cond, se], i) => (
+                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", height: "100%" }}>
+                  <div style={{ height: `${se}%`, background: T.orange, borderRadius: "2px 2px 0 0", opacity: 0.7 }} />
+                  <div style={{ height: `${cond}%`, background: T.accent, opacity: 0.5 }} />
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: T.orange, opacity: 0.7 }} /><span style={{ fontSize: 10, color: T.textSub }}>副作用スコア</span></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: T.accent, opacity: 0.5 }} /><span style={{ fontSize: 10, color: T.textSub }}>QOL影響度</span></div>
+            </div>
+            <div style={{ fontSize: 10, color: T.textMuted, marginTop: 6 }}>CTCAE v5.0 基準 · PRO-CTCAE患者報告準拠</div>
+          </div>
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>副作用への対処法記録</div>
+          {[
+            { ae: "関節痛", action: "朝のストレッチ15分、ロキソプロフェン60mg頓用（月3〜4回）", effect: "一時的に改善" },
+            { ae: "ホットフラッシュ", action: "冷却シート使用、衣服の重ね着調整、就寝前の室温調整", effect: "頻度減少" },
+          ].map((r, i) => (
+            <div key={i} style={{ padding: 12, borderRadius: 10, background: T.card, border: `1px solid ${T.border}`, marginBottom: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: T.orange, marginBottom: 4 }}>{r.ae}</div>
+              <div style={{ fontSize: 11, color: T.textSub, lineHeight: 1.6, marginBottom: 4 }}>対処: {r.action}</div>
+              <div style={{ fontSize: 11, color: T.accent }}>効果: {r.effect}</div>
+            </div>
+          ))}
+        </>)}
+
+        {/* TAB: 検査値 */}
+        {activeTab === "labs" && (<>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>腫瘍マーカー推移</div>
+          <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}`, marginBottom: 14 }}>
+            <TRow header cells={[
+              { text: "マーカー", w: "1.2fr" }, { text: "基準値" }, { text: "2025/07" }, { text: "2025/10" }, { text: "2026/01" },
+            ]} />
+            <TRow cells={[
+              { text: "CEA", w: "1.2fr", bold: true }, { text: "≤5.0" },
+              { text: "3.2", color: T.accent }, { text: "2.8", color: T.accent }, { text: "2.1", color: T.accent },
+            ]} />
+            <TRow stripe cells={[
+              { text: "CA15-3", w: "1.2fr", bold: true }, { text: "≤25.0" },
+              { text: "18.5", color: T.accent }, { text: "15.2", color: T.accent }, { text: "12.8", color: T.accent },
+            ]} />
+            <TRow cells={[
+              { text: "NCC-ST-439", w: "1.2fr", bold: true }, { text: "≤7.0" },
+              { text: "4.1", color: T.accent }, { text: "3.5", color: T.accent }, { text: "3.0", color: T.accent },
+            ]} />
+          </div>
+
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>一般血液検査</div>
+          <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${T.border}`, marginBottom: 14 }}>
+            <TRow header cells={[
+              { text: "項目", w: "1.4fr" }, { text: "基準値" }, { text: "最新値" }, { text: "判定" },
+            ]} />
+            {[
+              { item: "WBC (白血球)", ref: "3.5-9.0", val: "5.8", ok: true },
+              { item: "RBC (赤血球)", ref: "380-500", val: "420", ok: true },
+              { item: "Hb (ヘモグロビン)", ref: "12.0-16.0", val: "13.2", ok: true },
+              { item: "Plt (血小板)", ref: "15.0-35.0", val: "22.5", ok: true },
+              { item: "AST (GOT)", ref: "10-35", val: "28", ok: true },
+              { item: "ALT (GPT)", ref: "5-40", val: "32", ok: true },
+              { item: "γ-GTP", ref: "≤30", val: "25", ok: true },
+              { item: "クレアチニン", ref: "0.4-0.8", val: "0.6", ok: true },
+              { item: "総コレステロール", ref: "130-219", val: "228", ok: false },
+              { item: "中性脂肪", ref: "30-149", val: "155", ok: false },
+            ].map((r, i) => (
+              <TRow key={i} stripe={i % 2 === 1} cells={[
+                { text: r.item, w: "1.4fr", bold: true },
+                { text: r.ref },
+                { text: r.val, color: r.ok ? T.text : T.orange },
+                { text: r.ok ? "正常" : "注意", color: r.ok ? T.accent : T.orange },
+              ]} />
+            ))}
+          </div>
+
+          <div style={{ padding: 10, borderRadius: 8, background: T.surface, border: `1px solid ${T.border}` }}>
+            <div style={{ fontSize: 10, color: T.textMuted, lineHeight: 1.6 }}>
+              ⚠️ 総コレステロール・中性脂肪がやや高値。タモキシフェンの副作用として脂質異常が報告されています。次回検診で経過観察が推奨されます。
+            </div>
+          </div>
+        </>)}
+
+        {/* TAB: 経時データ */}
+        {activeTab === "timeline" && (<>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>治療経過タイムライン（詳細）</div>
+          {[
+            { date: "2025/06/12", cat: "診断", title: "初回診断", detail: "左乳房外側上部 · 浸潤性乳管癌 · T2N0M0 · ステージIIA · ER(+) PgR(+) HER2(-) Ki-67 15% · ルミナルA型", color: T.accent },
+            { date: "2025/06/20", cat: "検査", title: "術前検査", detail: "CT・骨シンチ・MRI実施 · 遠隔転移なし確認 · Oncotype DX: RS=14（低リスク）", color: T.blue },
+            { date: "2025/07/08", cat: "手術", title: "乳房温存手術", detail: "Bp+SN · 手術時間1h45m · 出血量少量 · センチネルリンパ節転移なし(0/3) · 断端陰性", color: T.purple },
+            { date: "2025/07/22", cat: "病理", title: "術後病理結果", detail: "浸潤径18mm · 核グレード1 · ly0 v0 · pT2 pN0 · ステージIIA確定", color: T.blue },
+            { date: "2025/08/01", cat: "放射線", title: "放射線療法開始", detail: "温存乳房照射50Gy/25fr → ブースト10Gy/5fr · 週5回 · 計6週間", color: T.orange },
+            { date: "2025/08/15", cat: "内分泌", title: "ホルモン療法開始", detail: "タモキシフェン20mg/日 · 5年間予定 · 閉経前のため", color: T.pink },
+            { date: "2025/09/12", cat: "副作用", title: "関節痛発現", detail: "両膝・手指 · Grade 1 · 朝のこわばり10-15分 · ADL影響軽度", color: T.orange },
+            { date: "2025/12/10", cat: "検査", title: "3ヶ月定期検診", detail: "マンモグラフィ異常なし · 血液検査 CEA 2.8 CA15-3 15.2 · 経過良好", color: T.blue },
+            { date: "2026/02/01", cat: "QOL", title: "時短勤務復帰", detail: "週4日・6h勤務 · FACT-B QOLスコア: 112/148（良好）", color: T.accent },
+            { date: "2026/03/05", cat: "検査", title: "6ヶ月定期検診", detail: "エコー異常なし · CEA 2.1 CA15-3 12.8 · マーカー低下傾向", color: T.blue },
+          ].map((t, i) => (
+            <div key={i} style={{ display: "flex", gap: 10, marginBottom: 2 }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 20 }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", background: t.color, flexShrink: 0, marginTop: 2 }} />
+                {i < 9 && <div style={{ width: 2, flex: 1, background: T.border, marginTop: 2 }} />}
+              </div>
+              <div style={{ flex: 1, padding: "0 0 12px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                  <span style={{ fontSize: 10, color: T.textMuted }}>{t.date}</span>
+                  <Badge color={t.color}>{t.cat}</Badge>
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 2 }}>{t.title}</div>
+                <div style={{ fontSize: 11, color: T.textSub, lineHeight: 1.6 }}>{t.detail}</div>
+              </div>
+            </div>
+          ))}
+        </>)}
+
+        {/* B2B data note */}
+        <div style={{ padding: 12, borderRadius: 10, background: T.surface, border: `1px solid ${T.border}`, marginTop: 14, marginBottom: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <Icon name="link" size={14} color={T.blue} />
+            <span style={{ fontSize: 11, fontWeight: 600, color: T.blue }}>B2Bデータ活用について</span>
+          </div>
+          <div style={{ fontSize: 10, color: T.textMuted, lineHeight: 1.7 }}>
+            本画面のデータは、同意取得の上で匿名化・構造化し、製薬企業・研究機関向けのリアルワールドデータ（RWD）として提供可能な粒度で記録されています。CDISC準拠のデータフォーマットへの変換にも対応予定です。
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ════════════════════════════════════════
+// ── 6. MATCH ──
+// ════════════════════════════════════════
+const MatchScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Header title="マッチング" disease="乳がん" />
+    <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+      <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
+        {["年齢層 ✓", "ステージ ✓", "手術方式", "治療期間", "生活"].map((f, i) => (
+          <button key={i} style={{ padding: "6px 12px", borderRadius: 20, fontSize: 11, background: i < 2 ? T.accentDim : T.surface, border: `1px solid ${i < 2 ? T.accent : T.border}`, color: i < 2 ? T.accent : T.textSub, cursor: "pointer", fontWeight: i < 2 ? 600 : 400 }}>{f}</button>
+        ))}
+      </div>
+      <div style={{ fontSize: 12, color: T.textSub, marginBottom: 10 }}>
+        あなたの条件に近い <span style={{ color: T.accent, fontWeight: 600 }}>24件</span> のケースが見つかりました
+      </div>
+      {[
+        { pct: 87, name: "はなさん", age: "40代", stage: "IIA", tags: ["年齢層", "ステージ", "温存", "就業中"], desc: "温存手術後、ホルモン療法を継続中。仕事と治療を両立しながら14ヶ月。" },
+        { pct: 82, name: "みきさん", age: "50代", stage: "I", tags: ["ステージ", "全摘", "再建"], desc: "全摘後に再建手術を選択。術後の生活復帰までの経過を記録。" },
+        { pct: 78, name: "ゆりさん", age: "40代", stage: "IIB", tags: ["年齢層", "化学療法", "子育て"], desc: "化学療法を経て温存手術。2人の子育てをしながらの闘病記録。" },
+        { pct: 71, name: "あおいさん", age: "30代", stage: "IIA", tags: ["ステージ", "ホルモン"], desc: "若年性乳がん。ホルモン療法の副作用との向き合い方について。" },
+      ].map((c, i) => (
+        <button key={i} onClick={() => onNav("case")} style={{ width: "100%", padding: 12, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, marginBottom: 8, cursor: "pointer", textAlign: "left" }}>
+          <div style={{ display: "flex", gap: 10 }}>
+            <MatchCircle pct={c.pct} />
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: T.text }}>{c.name}</span>
+                <span style={{ fontSize: 11, color: T.textSub }}>{c.age} · St.{c.stage}</span>
+              </div>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 4 }}>{c.tags.map((t, j) => <Badge key={j} color={T.accent}>{t}</Badge>)}</div>
+              <div style={{ fontSize: 11, color: T.textSub, lineHeight: 1.4 }}>{c.desc}</div>
+            </div>
+          </div>
+        </button>
+      ))}
+    </div>
+    <TabBar active="match" onNav={onNav} />
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 7. CASE DETAIL ──
+// ════════════════════════════════════════
+const CaseScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Header title="ケース詳細" left={<button onClick={() => onNav("match")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>} />
+    <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, padding: 14, borderRadius: 14, background: T.card, border: `1px solid ${T.border}`, marginBottom: 12 }}>
+        <MatchCircle pct={87} size={52} />
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: T.text }}>はなさんのケース</div>
+          <div style={{ fontSize: 12, color: T.textSub }}>40代 女性 · ステージIIA</div>
+          <div style={{ display: "flex", gap: 4, marginTop: 4, flexWrap: "wrap" }}>{["年齢層", "ステージ", "手術方式", "就業中"].map((t, i) => <Badge key={i} color={T.accent}>{t}</Badge>)}</div>
+        </div>
+      </div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 8 }}>📊 比較ビュー</div>
+      <div style={{ borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, marginBottom: 14 }}>
+        {[{ k: "ステージ", v1: "IIA", v2: "IIA", m: true }, { k: "手術", v1: "温存", v2: "温存", m: true }, { k: "薬物療法", v1: "ホルモン", v2: "ホルモン", m: true }, { k: "治療期間", v1: "8ヶ月", v2: "14ヶ月", m: false }, { k: "生活", v1: "就業+子育て", v2: "就業+子育て", m: true }].map((r, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "75px 1fr 1fr", borderBottom: i < 4 ? `1px solid ${T.border}` : "none", background: i % 2 === 0 ? T.card : T.cardAlt }}>
+            <div style={{ padding: "7px 10px", fontSize: 11, color: T.textSub, fontWeight: 600 }}>{r.k}</div>
+            <div style={{ padding: "7px 10px", fontSize: 12, color: T.text }}>{r.v1}</div>
+            <div style={{ padding: "7px 10px", fontSize: 12, color: r.m ? T.accent : T.orange }}>{r.v2}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 8 }}>📖 ケースストーリー</div>
+      <div style={{ padding: 14, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, marginBottom: 14 }}>
+        <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.7 }}>40代前半、小学生の子どもが2人。健康診断のマンモグラフィで異常が見つかりステージIIAと診断。温存手術＋センチネルリンパ節生検の後、ホルモン療法を継続中。仕事復帰も果たし、治療と日常の両立に取り組んでいます。</div>
+      </div>
+    </div>
+    <TabBar active="match" onNav={onNav} />
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 8. MEDIDECISION — Log-based recommendations ──
+// ════════════════════════════════════════
+const DecisionScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Header title="MediDecision" left={<button onClick={() => onNav("home")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>} />
+    <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+      <div style={{ padding: 14, borderRadius: 14, marginBottom: 14, background: `linear-gradient(135deg, ${T.blueDim}, ${T.purpleDim})`, border: `1px solid rgba(88,166,255,0.2)` }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 4 }}>あなたのログから、今気になっていそうなことを推測しました</div>
+        <div style={{ fontSize: 12, color: T.textSub, lineHeight: 1.6 }}>専門医がこれらの疑問に対して、判断材料を整理してお届けします。</div>
+      </div>
+
+      {/* ★ Log-based recommendations */}
+      <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 10 }}>
+        <span style={{ marginRight: 6 }}>💡</span>ログから推測されるお悩み
+      </div>
+      {[
+        { tag: "副作用", q: "ホルモン療法の関節痛は長期的に続くのか？他の薬に切り替えるべきタイミングは？", basis: "直近ログで「関節痛」の記録が3週連続 · 副作用レベル軽度〜中程度が継続", color: T.orange },
+        { tag: "仕事復帰", q: "時短勤務からフルタイムへの移行タイミングはいつが適切？", basis: "「仕事復帰」のログ記録 · 体調改善傾向 · 気分「安定」が2週間継続", color: T.blue },
+        { tag: "検査", q: "次回の定期検診で追加すべき検査項目はあるか？", basis: "前回検診から3ヶ月経過 · マーカー推移の確認タイミング", color: T.purple },
+      ].map((r, i) => (
+        <button key={i} onClick={() => onNav("decision_input")} style={{ width: "100%", padding: 14, borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, marginBottom: 10, cursor: "pointer", textAlign: "left" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <Badge color={r.color}>{r.tag}</Badge>
+            <span style={{ fontSize: 10, color: T.textMuted }}>ログベースの推測</span>
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.text, lineHeight: 1.5, marginBottom: 6 }}>{r.q}</div>
+          <div style={{ fontSize: 10, color: T.textMuted, lineHeight: 1.5, padding: "6px 10px", borderRadius: 8, background: T.surface }}>
+            📊 推測根拠: {r.basis}
+          </div>
+          <div style={{ fontSize: 11, color: T.accent, fontWeight: 600, marginTop: 8 }}>このテーマで相談する →</div>
+        </button>
+      ))}
+
+      {/* Custom question CTA */}
+      <div style={{ marginTop: 6, marginBottom: 14 }}>
+        <button onClick={() => onNav("decision_input")} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: 14, borderRadius: 12, background: T.accentDim, border: `1px solid ${T.accent}40`, cursor: "pointer" }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: T.accent, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Icon name="edit" size={18} color={T.white} />
+          </div>
+          <div style={{ textAlign: "left" }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: T.accent }}>自分で質問を入力する</div>
+            <div style={{ fontSize: 11, color: T.textSub }}>上記以外に聞きたいことがあれば入力できます</div>
+          </div>
+        </button>
+      </div>
+
+      {/* Service overview */}
+      <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>納品物（7点セット）</div>
+      {[
+        { title: "Case Brief", desc: "病状要約", color: T.blue },
+        { title: "Decision Map", desc: "判断の地図・選択肢の構造化", color: T.accent },
+        { title: "Evidence Summary", desc: "エビデンスカード", color: T.purple },
+        { title: "医師の見解", desc: "一般的な医学的見解", color: T.orange },
+        { title: "質問リスト", desc: "主治医への質問（優先順位つき）", color: T.blue },
+        { title: "医療機関ガイド", desc: "専門医の選び方ガイド", color: T.accent },
+        { title: "家族説明サマリー", desc: "家族向けの分かりやすい資料", color: T.pink },
+      ].map((d, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 8, background: T.card, border: `1px solid ${T.border}`, marginBottom: 4 }}>
+          <div style={{ width: 6, height: 6, borderRadius: "50%", background: d.color, flexShrink: 0 }} />
+          <span style={{ fontSize: 11, color: T.text, fontWeight: 500 }}>{d.title}</span>
+          <span style={{ fontSize: 10, color: T.textMuted }}>— {d.desc}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+// ════════════════════════════════════════
+// ── 9. DECISION INPUT — Question input ──
+// ════════════════════════════════════════
+const DecisionInputScreen = ({ onNav }) => {
+  const [customQ, setCustomQ] = useState("");
+  const [selectedRecs, setSelectedRecs] = useState([0]);
+  const recs = [
+    "ホルモン療法の関節痛は長期的に続くのか？他の薬に切り替えるべきタイミングは？",
+    "時短勤務からフルタイムへの移行タイミングはいつが適切？",
+    "次回の定期検診で追加すべき検査項目はあるか？",
+  ];
+  const toggleRec = (i) => {
+    setSelectedRecs(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]);
+  };
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <Header title="相談内容の入力" left={<button onClick={() => onNav("decision")} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}><Icon name="back" size={22} color={T.textSub} /></button>} />
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+
+        {/* Pre-selected recommendations */}
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginBottom: 4 }}>ログから推測されたトピック</div>
+        <div style={{ fontSize: 11, color: T.textSub, marginBottom: 10 }}>相談したいトピックを選択（複数選択可）</div>
+        {recs.map((r, i) => (
+          <button key={i} onClick={() => toggleRec(i)} style={{
+            width: "100%", display: "flex", alignItems: "flex-start", gap: 10,
+            padding: 12, borderRadius: 12, marginBottom: 8, cursor: "pointer", textAlign: "left",
+            background: selectedRecs.includes(i) ? T.accentDim : T.card,
+            border: `1.5px solid ${selectedRecs.includes(i) ? T.accent : T.border}`,
+          }}>
+            <div style={{
+              width: 22, height: 22, borderRadius: 6, flexShrink: 0, marginTop: 1,
+              background: selectedRecs.includes(i) ? T.accent : T.surface,
+              border: `2px solid ${selectedRecs.includes(i) ? T.accent : T.border}`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+              {selectedRecs.includes(i) && <Icon name="check" size={14} color={T.white} />}
+            </div>
+            <div style={{ fontSize: 12, color: selectedRecs.includes(i) ? T.accent : T.text, fontWeight: selectedRecs.includes(i) ? 600 : 400, lineHeight: 1.5 }}>{r}</div>
+          </button>
+        ))}
+
+        {/* Free text input */}
+        <div style={{ fontSize: 13, fontWeight: 700, color: T.text, marginTop: 16, marginBottom: 4 }}>自由入力</div>
+        <div style={{ fontSize: 11, color: T.textSub, marginBottom: 10 }}>上記以外に聞きたいこと、迷っていることを自由にお書きください</div>
+        <div style={{ position: "relative", marginBottom: 16 }}>
+          <textarea
+            value={customQ}
+            onChange={(e) => setCustomQ(e.target.value)}
+            placeholder="例：セカンドオピニオンを取るべきか迷っています。どのタイミングで、どんな病院に行けばよいですか？"
+            style={{
+              width: "100%", height: 120, borderRadius: 12, background: T.card,
+              border: `1px solid ${T.border}`, padding: 14, fontSize: 13, color: T.text,
+              boxSizing: "border-box", resize: "none", outline: "none",
+              fontFamily: "'Helvetica Neue', 'Hiragino Sans', sans-serif", lineHeight: 1.6,
+            }}
+          />
+          <div style={{ position: "absolute", bottom: 8, right: 12, fontSize: 10, color: T.textMuted }}>
+            {customQ.length} / 500
+          </div>
+        </div>
+
+        {/* Attached context */}
+        <div style={{ padding: 12, borderRadius: 10, background: T.surface, border: `1px solid ${T.border}`, marginBottom: 16 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: T.textSub, marginBottom: 6 }}>📋 自動添付されるログ情報</div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {["直近3ヶ月の体調推移", "副作用記録", "治療タイムライン", "気分変化の傾向"].map((t, i) => (
+              <Badge key={i} color={T.blue} bg={T.blueDim}>{t}</Badge>
+            ))}
+          </div>
+          <div style={{ fontSize: 10, color: T.textMuted, marginTop: 6 }}>※ ログ情報は匿名化の上、相談医師に共有されます</div>
+        </div>
+
+        {/* Plan selection */}
+        <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 8 }}>プランを選択</div>
+        {[
+          { name: "ライト", price: "¥9,800", desc: "基本セット / 1回の追加質問", main: false },
+          { name: "スタンダード", price: "¥22,000", desc: "フルセット / 2週間フォロー", main: true },
+          { name: "プレミアム", price: "¥39,800", desc: "フル＋更新 / 3ヶ月サポート", main: false },
+        ].map((p, i) => (
+          <div key={i} style={{ padding: 12, borderRadius: 12, marginBottom: 6, background: p.main ? T.accentDim : T.card, border: `1.5px solid ${p.main ? T.accent : T.border}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: T.text }}>{p.name}</span>
+                  {p.main && <Badge color={T.accent}>おすすめ</Badge>}
+                </div>
+                <div style={{ fontSize: 10, color: T.textSub, marginTop: 1 }}>{p.desc}</div>
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: p.main ? T.accent : T.text }}>{p.price}</div>
+            </div>
+          </div>
+        ))}
+
+        <button onClick={() => onNav("home")} style={{ width: "100%", padding: "14px 0", borderRadius: 12, marginTop: 14, background: T.accent, border: "none", fontSize: 15, fontWeight: 700, color: T.white, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <Icon name="send" size={18} color={T.white} /> 相談を申し込む
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ════════════════════════════════════════
+// ── 10. SETTINGS ──
+// ════════════════════════════════════════
+const SettingsScreen = ({ onNav }) => (
+  <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Header title="設定" />
+    <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 16px" }}>
+      {[
+        { label: "プロフィール編集", icon: "user" },
+        { label: "疾患情報の変更", icon: "heart" },
+        { label: "通知設定", icon: "msg" },
+        { label: "家族共有の管理", icon: "family" },
+        { label: "公開範囲の設定", icon: "link" },
+        { label: "データエクスポート", icon: "doc" },
+        { label: "ヘルプ・お問い合わせ", icon: "msg" },
+      ].map((item, i) => (
+        <button key={i} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "13px 12px", borderRadius: 10, background: T.card, border: `1px solid ${T.border}`, marginBottom: 6, cursor: "pointer", textAlign: "left" }}>
+          <Icon name={item.icon} size={18} color={T.textSub} />
+          <span style={{ fontSize: 13, color: T.text, flex: 1 }}>{item.label}</span>
+          <Icon name="arrow" size={16} color={T.textMuted} />
+        </button>
+      ))}
+    </div>
+    <TabBar active="settings" onNav={onNav} />
+  </div>
+);
+
+// ════════════════════════════════════════
+// MAIN APP
+// ════════════════════════════════════════
+const screenMap = {
+  top: TopScreen, home: HomeScreen, log: LogScreen,
+  mypath: MyStoryScreen, mypath_detail: DetailedDataScreen, share: ShareScreen,
+  match: MatchScreen, case: CaseScreen,
+  decision: DecisionScreen, decision_input: DecisionInputScreen,
+  settings: SettingsScreen,
+};
+
+const screenLabels = {
+  top: "① TOP / オンボーディング",
+  home: "② ホーム",
+  log: "③ ログ記録",
+  mypath: "④ My Path（自動記事生成）★",
+  mypath_detail: "⑤ 詳細データ（B2B対応）★★",
+  share: "⑥ 家族シェア ★",
+  match: "⑦ マッチング検索",
+  case: "⑧ ケース詳細",
+  decision: "⑨ MediDecision（ログ推測）★",
+  decision_input: "⑩ 相談内容入力 ★",
+  settings: "⑪ 設定",
+};
+
+const reqData = {
+  top: {
+    purpose: "初回訪問ユーザーにサービス価値を伝え、登録を促す",
+    features: ["サービスコンセプトの表示", "利用実績数の表示", "新規登録導線", "疾患スペース一覧への導線"],
+  },
+  home: {
+    purpose: "ログイン後のメイン画面。記録・My Path・家族シェア・MediDecisionへのハブ",
+    features: ["ユーザー挨拶＋治療経過日数", "ログ入力リマインド", "体調・副作用・気分ステータス", "★ My Path更新通知カード", "★ 家族シェアのクイックアクション", "おすすめ類似ケースカード", "★ MediDecisionのログベース推測バナー"],
+  },
+  log: {
+    purpose: "治療ログの入力。保存後にMy Pathの自動更新をトリガー",
+    features: ["ステップ式入力（体調→副作用→気分）", "選択肢タップによる簡単入力", "自由記述メモ欄", "保存→My Path自動更新への導線"],
+  },
+  mypath: {
+    purpose: "★ 蓄積ログから自動生成された経過記事。家族共有のコア機能",
+    features: ["★ ログデータからの記事自動生成", "経過サマリー・体調推移・副作用対処・気持ちの変化セクション", "治療タイムライン表示", "★ 家族シェアボタン（ヘッダー＋フッター）", "★ 再生成ボタン（最新ログで更新）", "★★ 詳細データ画面への導線ボタン"],
+  },
+  mypath_detail: {
+    purpose: "★★ B2B向けの詳細医療データ。製薬企業へのRWD提供を見据えた粒度で記録",
+    features: ["★★ 治療薬タブ: 投薬レジメン（薬剤名・分類・用量・頻度・期間）、投薬履歴、服薬アドヒアランス", "★★ 副作用タブ: CTCAE準拠のGrade分類、因果薬剤の紐付け、発現日・転帰、PRO-CTCAE患者報告、対処法記録", "★★ 検査値タブ: 腫瘍マーカー推移（CEA・CA15-3等）、一般血液検査、基準値との比較・判定", "★★ 経時タブ: 詳細治療タイムライン（病理結果・Oncotype DX・放射線治療Gy数・QOLスコア等）", "★★ CDISC準拠データフォーマット対応の注記"],
+  },
+  share: {
+    purpose: "★ My Pathを家族に共有する機能。LINE・メール・リンクコピーに対応",
+    features: ["★ LINE/メール/リンクコピーの3つの共有方法", "★ 共有される内容のプレビュー表示", "★ 共有設定（有効期限・パスワード・自動通知）", "個人特定不可の注記表示"],
+  },
+  match: {
+    purpose: "類似ケースの検索・絞り込み",
+    features: ["マッチ率（%）表示", "フィルター機能", "ケース一覧カード", "検索結果件数"],
+  },
+  case: {
+    purpose: "類似ケースの詳細。自分との比較ビュー",
+    features: ["マッチ率＋プロフィール", "比較テーブル", "ケースストーリー", "治療タイムライン"],
+  },
+  decision: {
+    purpose: "★ ログデータからの推測に基づく専門医相談画面",
+    features: ["★ ログから推測されるお悩みトピック（推測根拠付き）", "★ 各トピックから相談入力画面への導線", "★ 自分で質問を入力するCTA", "納品物一覧の概要表示"],
+  },
+  decision_input: {
+    purpose: "★ 相談内容の入力画面。推測トピック選択＋自由入力＋プラン選択",
+    features: ["★ 推測トピックの複数選択（チェックボックス）", "★ 自由テキスト入力欄（500文字）", "★ 自動添付されるログ情報の表示", "プラン選択（3段階）", "申し込みボタン"],
+  },
+  settings: {
+    purpose: "アカウント・プライバシー・データ管理",
+    features: ["プロフィール編集", "疾患情報変更", "通知設定", "★ 家族共有の管理", "公開範囲設定", "データエクスポート"],
+  },
+};
+
+function App() {
+  const [screen, setScreen] = useState("top");
+  const [showReqs, setShowReqs] = useState(true);
+  const ScreenComp = screenMap[screen];
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#0A0E14", display: "flex", fontFamily: "'Helvetica Neue', 'Hiragino Sans', sans-serif" }}>
+      {showReqs && (
+        <div style={{ width: 340, background: "#0D1117", borderRight: `1px solid ${T.border}`, overflowY: "auto", padding: "20px 16px", flexShrink: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: T.accent, marginBottom: 4 }}>MediPath MVP v2</div>
+          <div style={{ fontSize: 11, color: T.textSub, marginBottom: 16 }}>機能要件 & 画面設計 — ★ = 新規追加</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: T.textMuted, marginBottom: 8, letterSpacing: 1 }}>SCREENS</div>
+          {Object.entries(screenLabels).map(([id, label]) => (
+            <button key={id} onClick={() => setScreen(id)} style={{
+              width: "100%", textAlign: "left", padding: "7px 10px", borderRadius: 8,
+              marginBottom: 2, cursor: "pointer",
+              background: screen === id ? T.accentDim : "transparent",
+              border: `1px solid ${screen === id ? T.accent + "40" : "transparent"}`,
+              fontSize: 11.5, color: screen === id ? T.accent : label.includes("★★") ? T.blue : label.includes("★") ? T.orange : T.textSub,
+              fontWeight: screen === id ? 600 : label.includes("★") ? 500 : 400,
+            }}>{label}</button>
+          ))}
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: T.card, border: `1px solid ${T.border}` }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 4 }}>{screenLabels[screen]}</div>
+            <div style={{ fontSize: 11, color: T.accent, marginBottom: 10 }}>{reqData[screen]?.purpose}</div>
+            <div style={{ fontSize: 10, fontWeight: 600, color: T.textMuted, marginBottom: 6, letterSpacing: 1 }}>機能要件</div>
+            {reqData[screen]?.features.map((f, i) => (
+              <div key={i} style={{ display: "flex", gap: 6, marginBottom: 5, alignItems: "flex-start" }}>
+                <div style={{ width: 4, height: 4, borderRadius: "50%", background: f.startsWith("★★") ? T.blue : f.startsWith("★") ? T.orange : T.accent, marginTop: 5, flexShrink: 0 }} />
+                <span style={{ fontSize: 11, color: f.startsWith("★★") ? T.blue : f.startsWith("★") ? T.orange : T.textSub, lineHeight: 1.5, fontWeight: f.startsWith("★") ? 500 : 400 }}>{f}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: T.cardAlt, border: `1px solid ${T.border}` }}>
+            <div style={{ fontSize: 10, fontWeight: 600, color: T.textMuted, marginBottom: 6, letterSpacing: 1 }}>★ 新規追加のValue Proposition</div>
+            <div style={{ fontSize: 11, color: T.textSub, lineHeight: 1.8 }}>
+              <span style={{ color: T.orange, fontWeight: 600 }}>1. My Path自動生成</span><br/>ログから経過記事を自動生成。入力の動機付けに。<br/>
+              <span style={{ color: T.orange, fontWeight: 600 }}>2. 家族シェア</span><br/>記事を家族に共有。治療状況を言葉にする負担を軽減。<br/>
+              <span style={{ color: T.orange, fontWeight: 600 }}>3. ログベース推測</span><br/>MediDecisionがログから悩みを推測しリコメンド提示。<br/>
+              <span style={{ color: T.blue, fontWeight: 600 }}>4. B2B詳細データ ★★</span><br/>治療薬・副作用（CTCAE）・検査値・経時データをRWDとして構造化記録。
+            </div>
+          </div>
+        </div>
+      )}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <button onClick={() => setShowReqs(!showReqs)} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 8, padding: "6px 14px", cursor: "pointer", fontSize: 11, color: T.textSub }}>
+            {showReqs ? "← 要件を閉じる" : "要件を開く →"}
+          </button>
+          <span style={{ fontSize: 13, color: T.textSub }}>{screenLabels[screen]}</span>
+        </div>
+        <PhoneFrame><ScreenComp onNav={setScreen} /></PhoneFrame>
+      </div>
+    </div>
+  );
+}
+
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
